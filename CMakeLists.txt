@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
+
+# Link the Visual C++ runtime statically so the plugin loads even if the user has no matching VC++ Redistributable installed.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 project(StreamMaster VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
