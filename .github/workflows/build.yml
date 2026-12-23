@@ -32,6 +32,16 @@ jobs:
           if (-not (Test-Path $dll)) { Write-Error "VST3 binary missing: $dll"; exit 1 }
           Get-ChildItem -Recurse "build/StreamMaster_artefacts/Release/VST3" | Select-Object FullName, Length
 
+      - name: Load test with pluginval (shows the real error if the plugin cannot load)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pv
+          $exe = Get-ChildItem -Recurse pv -Filter pluginval.exe | Select-Object -First 1
+          & $exe.FullName --strictness-level 5 --skip-gui-tests --validate-in-process "build/StreamMaster_artefacts/Release/VST3/StreamMaster.vst3"
+          Write-Host "pluginval exit code: $LASTEXITCODE"
+
       - uses: actions/upload-artifact@v4
         with:
           name: StreamMaster-Windows-VST3
