@@ -40,7 +40,7 @@ juce_add_plugin(StreamMaster
   COMPANY_NAME "BeatTools"
   PLUGIN_MANUFACTURER_CODE Beat
   PLUGIN_CODE Smst
-  FORMATS VST3
+  FORMATS VST3 Standalone
   PRODUCT_NAME "StreamMaster"
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
