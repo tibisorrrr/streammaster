@@ -22,8 +22,10 @@ jobs:
           cmake --build build --config Release --target ChainTests
           ctest --test-dir build -C Release -R ChainTests --output-on-failure
 
-      - name: Build VST3
-        run: cmake --build build --config Release --target StreamMaster_VST3
+      - name: Build VST3 and Standalone
+        run: |
+          cmake --build build --config Release --target StreamMaster_VST3
+          cmake --build build --config Release --target StreamMaster_Standalone
 
       - name: Check that the VST3 exists
         shell: pwsh
@@ -54,5 +56,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: StreamMaster-Windows-VST3
-          path: build/StreamMaster_artefacts/Release/VST3/
+         path: |
+            build/StreamMaster_artefacts/Release/VST3/
+            build/StreamMaster_artefacts/Release/Standalone/
           if-no-files-found: error
