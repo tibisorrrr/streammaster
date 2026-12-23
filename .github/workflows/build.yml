@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +32,17 @@ jobs:
           if (-not (Test-Path $dll)) { Write-Error "VST3 binary missing: $dll"; exit 1 }
           Get-ChildItem -Recurse "build/StreamMaster_artefacts/Release/VST3" | Select-Object FullName, Length
 
-      - name: Load test with pluginval (shows the real error if the plugin cannot load)
+      - name: Show what the plugin needs from Windows
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $dll = (Resolve-Path "build/StreamMaster_artefacts/Release/VST3/StreamMaster.vst3/Contents/x86_64-win/StreamMaster.vst3").Path
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dump = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          Write-Host "Compiler tools: $($dump.FullName)"
+          & $dump.FullName /dependents $dll
+
+      - name: Load test with pluginval
         shell: pwsh
         continue-on-error: true
         run: |
@@ -40,7 +50,6 @@ jobs:
           Expand-Archive pluginval.zip -DestinationPath pv
           $exe = Get-ChildItem -Recurse pv -Filter pluginval.exe | Select-Object -First 1
           & $exe.FullName --strictness-level 5 --skip-gui-tests --validate-in-process "build/StreamMaster_artefacts/Release/VST3/StreamMaster.vst3"
-          Write-Host "pluginval exit code: $LASTEXITCODE"
 
       - uses: actions/upload-artifact@v4
         with:
