@@ -1,0 +1,39 @@
+name: Build StreamMaster
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build and run the loudness tests
+        run: |
+          cmake --build build --config Release --target LoudnessTests
+          ctest --test-dir build -C Release -R LoudnessTests --output-on-failure
+
+      - name: Build and run the full chain test (does not block the build)
+        continue-on-error: true
+        run: |
+          cmake --build build --config Release --target ChainTests
+          ctest --test-dir build -C Release -R ChainTests --output-on-failure
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target StreamMaster_VST3
+
+      - name: Check that the VST3 exists
+        shell: pwsh
+        run: |
+          $dll = "build/StreamMaster_artefacts/Release/VST3/StreamMaster.vst3/Contents/x86_64-win/StreamMaster.vst3"
+          if (-not (Test-Path $dll)) { Write-Error "VST3 binary missing: $dll"; exit 1 }
+          Get-ChildItem -Recurse "build/StreamMaster_artefacts/Release/VST3" | Select-Object FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreamMaster-Windows-VST3
+          path: build/StreamMaster_artefacts/Release/VST3/
+          if-no-files-found: error
